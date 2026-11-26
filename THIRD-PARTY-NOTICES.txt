@@ -1,0 +1,20 @@
+This distribution includes unmodified third-party runtime components:
+
+Pyodide 0.29.0 (Mozilla Public License 2.0)
+Source: https://github.com/pyodide/pyodide/tree/0.29.0
+Binary source: https://cdn.jsdelivr.net/pyodide/v0.29.0/full/
+License: licenses/pyodide-LICENSE.txt
+
+CPython 3.13 runtime and standard library, as distributed by Pyodide.
+Source and license: https://github.com/python/cpython/tree/v3.13.2
+License: licenses/python-LICENSE.txt
+
+Pillow 11.3.0 and NumPy 2.2.5, Pyodide wheels.
+Source: https://github.com/python-pillow/Pillow/tree/11.3.0
+Source: https://github.com/numpy/numpy/tree/v2.2.5
+License and third-party notices are preserved inside each wheel and copied to licenses/.
+Wheel hashes are checked against vendor/pyodide/pyodide-lock.json.
+
+Game logos and game reference artwork belong to their respective rights holders.
+Sample artwork/video restrictions are separate from third-party software licenses.
+See SAMPLE-MATERIALS.txt. This is an unofficial fan tool.

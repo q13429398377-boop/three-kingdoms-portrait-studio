@@ -1,0 +1,30 @@
+.studio-dialog{color:var(--ink);background:var(--paper);border:1px solid #c2ceba;border-radius:13px;padding:24px;width:min(590px,94vw);max-height:92dvh;overflow:auto;box-shadow:0 22px 85px #14261d40}
+.studio-dialog::backdrop{background:#1b2b2299;backdrop-filter:blur(3px)}
+.studio-dialog h2{margin:0;font-size:23px}.studio-dialog .dialog-title{display:flex;justify-content:space-between;align-items:center;gap:15px}.studio-dialog p{line-height:1.7}.studio-dialog .note{font-size:13px;color:var(--muted)}
+#workflowGuide{width:min(940px,95vw);padding:25px 28px}
+.guide-heading{display:flex;position:static;justify-content:space-between;align-items:center;background:none;border:0;padding:0;gap:15px;min-height:0}
+.guide-kicker{color:#6f8065;font-size:11px;letter-spacing:2px;margin:0 0 4px;line-height:1.4!important}
+.guide-heading>button,.studio-dialog .dialog-title>button{font-size:24px;line-height:1;padding:6px 9px;border:0;background:transparent;color:#75846d}
+.guide-intro{margin:9px 0 17px;font-size:13px;color:#667660}
+.guide-entry{display:grid;grid-template-columns:1fr 32px 1fr;gap:8px;align-items:stretch}
+.guide-entry-card{text-align:left;display:grid;gap:7px;padding:16px 18px;background:#eaf0e3;border:1px solid #b6c9ad;border-radius:9px;color:var(--ink)}
+.guide-entry-card:last-child{background:#f8f6ec}.guide-entry-card:hover{border-color:#456c51;background:#dfe9d6;box-shadow:0 3px 12px #37512d18}
+.guide-entry-card strong{display:flex;justify-content:space-between;font-size:18px}.guide-entry-card>span:not(.guide-step-no){font-size:13px}.guide-entry-card small{font-size:12px;color:#66745f;line-height:1.6}
+.guide-step-no{font-size:11px;color:#728769;letter-spacing:1px;font-weight:600}.guide-or{align-self:center;text-align:center;font-size:13px;color:#8a9380}
+.guide-merge{display:flex;align-items:center;justify-content:center;gap:9px;height:40px;color:#809274;font-size:11px}.guide-merge span{height:12px;width:19%;border-bottom:1px solid #a8b89a}.guide-merge span:first-child{border-left:1px solid #a8b89a;border-bottom-left-radius:5px}.guide-merge span:last-child{border-right:1px solid #a8b89a;border-bottom-right-radius:5px}.guide-merge b:after{content:' ↓';font-size:16px}
+.guide-flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.guide-flow li{min-width:0;position:relative}.guide-flow li+li:before{content:'→';position:absolute;top:47%;left:-15px;color:#809274;font-size:13px}
+.guide-flow button{height:100%;width:100%;text-align:left;display:grid;gap:7px;padding:13px 12px;border-radius:8px;background:#fbfbf7}.guide-flow button strong{font-size:15px}.guide-flow button>span:last-child{font-size:12px;color:#6f7a65;line-height:1.65}
+.guide-flow button[aria-pressed=true]{border-color:#547552;background:#eaf0e3;box-shadow:inset 0 3px #547552}
+.guide-detail{display:flex;gap:20px;align-items:center;justify-content:space-between;background:#edf1e8;border-left:3px solid #78916b;padding:13px 16px;margin:17px 0 0;min-height:104px}
+.guide-detail h3{font-size:15px;margin:0 0 5px}.guide-detail p{font-size:13px;line-height:1.75;margin:0;color:#5b6b53}.guide-detail button{flex:none;font-size:12px;padding:9px 12px}
+.guide-footer{display:flex;align-items:center;gap:18px;border-top:1px solid #dce2d4;margin-top:19px;padding-top:15px;font-size:12px;color:#6f7b67}.guide-footer>span{flex:1}.guide-footer label{display:flex;align-items:center;gap:6px}.guide-footer button{padding:9px 15px;font-size:13px}
+.guide-sidebar-list{padding-left:23px;font-size:13px;line-height:2.3;color:#5b7051;margin:17px 0}
+.guide-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.guide-shortcuts button{font-size:13px;padding:7px 10px}.guide-material-notice{font-size:12px;color:#826136;line-height:1.6;margin:10px 0 0}
+.project-checkpoint-status{font-size:12px;line-height:1.6;background:#edf1e7;border-left:3px solid #78916b;padding:10px;margin:0 0 15px}
+.save-dialog-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.save-dialog-actions button{padding:9px 14px;font-size:14px}
+.project-name-label{display:grid;gap:8px;margin:22px 0 13px;font-size:14px}.project-name-label input{width:100%;font-size:15px}
+#saveAsStatus,#exitSaveStatus{font-size:13px;color:#9e573f;min-height:20px;margin:14px 0 0}
+@media(max-height:800px){.sidebar-tabs{gap:3px}.sidebar-tabs button{min-height:49px;padding:5px 3px}.sidebar-tabs button svg{width:20px;height:20px}}
+@media(max-height:720px){#workflowGuide{padding:18px 23px}.guide-intro{margin-bottom:11px}.guide-entry-card{padding:11px 14px;gap:5px}.guide-merge{height:32px}.guide-flow button{padding:10px;gap:5px}.guide-detail{margin-top:12px;min-height:96px;padding:10px 13px}.guide-footer{margin-top:13px;padding-top:12px}}
+@media(max-width:680px){#workflowGuide{padding:17px}.guide-entry{grid-template-columns:1fr;gap:6px}.guide-or{display:none}.guide-entry-card{padding:12px}.guide-flow{grid-template-columns:1fr 1fr;gap:8px}.guide-flow li+li:before{display:none}.guide-detail{display:block}.guide-detail button{margin-top:10px}.guide-footer{flex-wrap:wrap;gap:10px}.guide-footer>span{display:none}.guide-footer button{margin-left:auto}.guide-heading h2{font-size:20px}}
