@@ -3,7 +3,7 @@
   const pane=$('sidePanel-video'),desk=document.createElement('section');desk.id='videoWorkbench';desk.hidden=true;desk.setAttribute('aria-label','完整视频与输出片段');
   desk.innerHTML=`<div class="video-desk-heading"><div><b>完整视频</b><span id="videoSourceName"></span></div><span id="videoSourceInfo"></span></div>
     <div id="videoEmpty"><h3>导入视频后，在这里选择片段</h3><p>完整原视频保留，可随时重新选择要输出的 120 帧。</p><button id="videoImportButton" type="button" class="primary">导入视频</button></div>
-    <div id="videoEditor" hidden><div class="video-desk-preview"><video id="sourceVideo" controls playsinline preload="metadata"></video></div>
+    <div id="videoEditor" hidden><div id="videoSampleGate" hidden><p id="videoSampleNote"></p><button type="button" id="videoSampleDownload" class="primary">下载完整视频示例</button><progress id="videoDownloadProgress" max="1" hidden></progress></div><div class="video-desk-preview"><video id="sourceVideo" controls playsinline preload="metadata"></video></div>
     <div class="video-timeline-card"><div class="video-range-summary"><strong id="videoRangeTimes"></strong><span id="videoRangeCount"></span></div>
     <div id="videoRangeRail" class="video-range-rail"><div id="videoRangeWindow" class="video-range-window"><span>拖动选区</span></div></div>
     <label class="video-range-start">片段起点<input id="videoRangeStart" type="range" min="0" value="0" step="1" aria-label="视频片段起点"><output id="videoRangeStartFrame"></output></label>
@@ -20,7 +20,8 @@
     <p class="note">应用后更新预览与导出，角色路径和已完成的标定保留。再次选择并应用即可换片段。</p></div>`;
   const video=$('sourceVideo');video.muted=true;
   let active=false,busy=false,loadedKey='',loadedRole='',choice=null,playing=false,dragging=null,seekTask=Promise.resolve(),generation=0,dirty=false,sourceBlob='',sourceRequest=null;
-  function releaseSource(){sourceRequest?.abort();sourceRequest=null;if(sourceBlob){URL.revokeObjectURL(sourceBlob);sourceBlob=''}}
+  const allowedSamples=new Set();let sourceLoading=false;
+  function releaseSource(){sourceRequest?.abort();sourceRequest=null;sourceLoading=false;if(sourceBlob){URL.revokeObjectURL(sourceBlob);sourceBlob=''}}
   const fmt=t=>Number(t).toFixed(2)+' 秒';
   const sourceKey=r=>r?.animation?.kind==='video'?r.id+':'+(r.animation.videoSourceId||r.sourceId||r.id):'';
   const currentStart=r=>r?.animation?.sourceStartFrame||0;
@@ -42,17 +43,28 @@
     if(!hasVideo(r)){pause();releaseSource();choice=null;loadedKey='';loadedRole='';generation++;video.removeAttribute('src');video.load();$('videoSourceName').textContent='';$('videoSourceInfo').textContent='';return}
     $('videoSourceName').textContent=r.name+' · '+(r.animation.originalFilename||r.originalFilename);
     const key=sourceKey(r);if(loadedKey===key)return;
+    if(window.PortraitBrowser&&!window.PortraitSamples){$('videoRangeStatus').textContent='正在读取示例清单，请稍后重试；尚未下载完整视频';return}
+    const sample=window.PortraitSamples?.video(r);
+    $('videoSampleGate').hidden=!sample;$('videoDownloadProgress').hidden=true;$('videoSampleDownload').hidden=!sample;
+    if(sample&&!allowedSamples.has(key)){
+      pause();releaseSource();choice=null;video.removeAttribute('src');video.load();controls();
+      $('videoSampleNote').textContent='完整视频示例 '+(sample.videoBytes/1048576).toFixed(1)+' MB，按需下载；只做图片或使用自己的素材无需下载。';
+      $('videoRangeStatus').textContent='等待选择下载完整示例；当前静态预览可继续使用';$('videoSourceInfo').textContent='示例尚未下载';return;
+    }
     pause();releaseSource();generation++;loadedKey=key;loadedRole=r.id;choice=null;controls();$('videoRangeStatus').textContent='读取完整视频…';$('videoSourceInfo').textContent='正在读取完整视频';
     video.onloadedmetadata=()=>{if(loadedKey!==key)return;$('videoFullDuration').textContent=fmt(video.duration);$('videoSourceInfo').textContent=fmt(video.duration)+' · 完整源视频';select(currentStart(role()))};
     video.onerror=()=>{if(loadedKey===key){$('videoRangeStatus').textContent='无法读取完整视频，请确认本地服务已更新且原视频文件仍在。';$('videoSourceInfo').textContent='完整视频未能读取'}};
     const source='./api/video-source?id='+encodeURIComponent(r.id)+'&source='+encodeURIComponent(key);
     if(window.PortraitBrowser){
-      sourceRequest=new AbortController();
-      fetch(source,{signal:sourceRequest.signal}).then(response=>{if(!response.ok)throw Error('完整视频读取失败');return response.blob()}).then(blob=>{
-        if(loadedKey!==key)return;sourceBlob=URL.createObjectURL(blob);video.src=sourceBlob;video.load();
-      }).catch(error=>{if(error.name!=='AbortError'&&loadedKey===key){$('videoRangeStatus').textContent=error.message+'，请重新进入视频菜单后重试';loadedKey=''}});
+      sourceRequest=new AbortController();const request=sourceRequest;
+      sourceLoading=true;$('videoSampleDownload').hidden=true;
+      const download=sample?window.PortraitDownloads.video(sample.video,(loaded,total)=>{if(sourceRequest!==request)return;$('videoDownloadProgress').hidden=false;$('videoDownloadProgress').max=total;$('videoDownloadProgress').value=loaded;$('videoSampleNote').textContent='完整视频 '+(loaded/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB · '+Math.floor(loaded/total*100)+'%';},request.signal):fetch(source,{signal:request.signal}).then(response=>{if(!response.ok)throw Error('完整视频读取失败');return response.blob()});
+      download.then(blob=>{
+        if(sourceRequest!==request||loadedKey!==key)return;sourceBlob=URL.createObjectURL(blob);video.src=sourceBlob;video.load();
+      }).catch(error=>{if(error.name!=='AbortError'&&sourceRequest===request&&loadedKey===key){$('videoRangeStatus').textContent=error.message+'，已完成分块保留，可重试';loadedKey='';allowedSamples.delete(key);$('videoSampleDownload').hidden=false;$('videoSampleDownload').textContent='重试下载完整视频';}}).finally(()=>{if(sourceRequest===request)sourceLoading=false});
     }else{video.src=source;video.load()}
   }
+  $('videoSampleDownload').onclick=()=>{allowedSamples.add(sourceKey(role()));loadedKey='';refresh()};
   $('videoRangeStart').oninput=e=>{if(!busy)select(+e.target.value)};
   $('videoRangeSeconds').oninput=e=>{if(!busy&&e.target.value!==''&&Number.isFinite(+e.target.value))select(+e.target.value*24,true,true)};
   $('videoRangeSeconds').onchange=e=>{if(!busy)select(+e.target.value*24)};
@@ -84,7 +96,8 @@
     }catch(e){if(token)try{await api('./api/video-selection-abort',{token})}catch{}$('videoRangeStatus').textContent='未应用：'+e.message+'；原输出片段保留';msg('视频片段未能更新：'+e.message)}
     finally{busy=false;document.querySelector('.roster').inert=false;document.querySelector('.sidebar-tabs').inert=false;document.querySelector('.workspace>.title').inert=false;video.controls=true;document.body.setAttribute('aria-busy','false');$('videoApplyProgress').hidden=true;controls();}
   };
-  for(const tab of document.querySelectorAll('.sidebar-tabs button')){const old=tab.onclick;tab.onclick=()=>{old();active=tab.id==='sideTab-video';document.body.classList.toggle('video-workspace-open',active);desk.hidden=!active;if(active){stopMotion();refresh()}else pause()}};
+  for(const tab of document.querySelectorAll('.sidebar-tabs button')){const old=tab.onclick;tab.onclick=()=>{old();active=tab.id==='sideTab-video';document.body.classList.toggle('video-workspace-open',active);desk.hidden=!active;if(active){stopMotion();refresh()}else{pause();if(sourceLoading){releaseSource();allowedSamples.delete(loadedKey);loadedKey='';}}}};
   const oldRender=renderAll;renderAll=function(){oldRender();refresh()};
   window.PortraitVideo={open:()=>$('sideTab-video').click()};
+  window.addEventListener('portrait-samples-ready',refresh);
 })();

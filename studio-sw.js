@@ -25,6 +25,9 @@ self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(scope))return;
   const path='/'+url.pathname.slice(scope.length);
+  if(path.startsWith('/vendor/pyodide/')){
+    event.respondWith((async()=>{let saved;try{saved=await (await caches.open('portrait-public-assets-v1')).match(url.href)}catch{}return saved||fetch(event.request)})());return;
+  }
   if(!dynamic.test(path))return;
   event.respondWith((async()=>{
     const client=await self.clients.get(event.clientId);
