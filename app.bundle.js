@@ -1660,7 +1660,7 @@ function connectCommunityDialog(dialog,trigger,closeButton){
       card.append(info,actions);box.append(card);
     }
   }
-  async function perform(fn){if(busy)return;busy=true;renderSamples();library.querySelectorAll('#deletedCandidates button').forEach(b=>b.disabled=true);$('materialLibraryStatus').textContent='正在处理…';try{await fn()}catch(e){$('materialLibraryStatus').textContent=e.message}finally{busy=false;renderSamples();if(tab==='deleted')refreshDeleted()}}
+  async function perform(fn){if(busy)return;busy=true;lockImport(true);renderSamples();library.querySelectorAll('#deletedCandidates button').forEach(b=>b.disabled=true);$('materialLibraryStatus').textContent='正在处理…';try{await fn()}catch(e){$('materialLibraryStatus').textContent=e.message}finally{busy=false;lockImport(false);renderSamples();if(tab==='deleted')refreshDeleted()}}
   async function refreshDeleted(){
     const box=$('deletedCandidates');box.textContent='正在读取…';
     try{const response=await fetch('./api/deleted-candidates');const data=await response.json();if(!response.ok)throw Error(data.error||'读取失败');box.replaceChildren();
@@ -1672,6 +1672,7 @@ function connectCommunityDialog(dialog,trigger,closeButton){
     }catch(e){box.textContent='无法读取已删除角色：'+e.message}
   }
   window.PortraitRoster={setSamples(items,load){samples=items;this.loadSample=load;$('materialSamplesIntro').textContent='按需加载，不会自动下载；已有角色可直接打开或删除，删除后可在另一栏恢复。';renderSamples()},openDeleted(){library.showModal();selectTab('deleted')}};
+  window.addEventListener('portrait-download-progress',event=>{if(busy&&library.open){const m=event.detail;$('materialLibraryStatus').textContent=m.text+' · '+(m.loaded/1048576).toFixed(1)+' / '+(m.total/1048576).toFixed(1)+' MB'}});
   window.addEventListener('portrait-candidates-changed',()=>{if(library.open){renderSamples();if(tab==='deleted')refreshDeleted()}});
 })();
 
