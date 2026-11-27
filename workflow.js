@@ -27,7 +27,7 @@ renderRoles=function(){
   const box=$('roles'),checks=$('checks'),query=$('search').value.trim().toLowerCase();box.replaceChildren();checks.replaceChildren();
   const add=(r,t)=>{
     const name=t?.name||r.name;if(query&&![name,t?.route.card,r?.originalFilename].some(v=>v?.toLowerCase().includes(query)))return;
-    const button=textNode('button','','role'+((r&&current===r.id)||(!r&&selectedTarget===t?.id)?' active':''));button.dataset.target=t?.id||'';
+    const button=textNode('button','','role'+((r&&current===r.id)||(!r&&selectedTarget===t?.id)?' active':''));button.dataset.target=t?.id||'';button.title=name;
     const icon=textNode('span',name.slice(0,1),'role-icon placeholder');
     if(r)icon.dataset.role=r.id;
     const info=document.createElement('span');info.append(textNode('b',name),textNode('small',preparation(r)));
@@ -60,10 +60,10 @@ function refreshRosterThumbnails(force=false){
 }
 function updateSelection(){const n=$('checks').querySelectorAll('input:checked').length;$('selectedCount').textContent='已选 '+n+' 位';exportButtons()}
 async function removeCandidate(r,t){
-  try{lockImport(true);await saveChain.catch(()=>{});const result=await api('./api/remove-candidate',{roleId:r?.id,targetId:t?.id});project=(await(await fetch('./api/project')).json()).project;
+  try{lockImport(true);await saveChain.catch(()=>{});if(!await persist())throw Error('当前修改尚未保存');const result=await api('./api/remove-candidate',{roleId:r?.id,targetId:t?.id});project=(await(await fetch('./api/project')).json()).project;
     if(current===r?.id||selectedTarget===t?.id){selectedTarget=project.targets?.[0]?.id||null;current=project.roles.find(x=>x.targetId===selectedTarget)?.id||(!selectedTarget?project.roles[0]?.id:null);currentMood='norm'}
-    if(r&&exportSelection)exportSelection.delete(r.id);history=[];future=[];renderAll();msg('已删除 '+result.name+'；素材及删除前工程已保留备份');
-  }catch(e){msg('删除失败：'+e.message)}finally{lockImport(false)}
+    if(r&&exportSelection)exportSelection.delete(r.id);history=[];future=[];renderAll();msg('已移至已删除：'+result.name+'；可在素材库中恢复');window.dispatchEvent(new Event('portrait-candidates-changed'));return true;
+  }catch(e){msg('删除失败：'+e.message);return false}finally{lockImport(false)}
 }
 function renderWorkflow(){
   const base=baseRole(),active=role(),target=selectedGameTarget(),moods=targetMoods(target),panel=$('expressionPanel');

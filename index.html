@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全面战争三国立绘生成器</title><link rel="icon" href="assets/three-kingdoms.jpg"><script src="browser-runtime.js?v=64aceef8db788f72"></script><link rel="stylesheet" href="app.bundle.css?v=262057602bf724d4"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全面战争三国立绘生成器</title><link rel="icon" href="assets/three-kingdoms.jpg"><script src="browser-runtime.js?v=64aceef8db788f72"></script><link rel="stylesheet" href="app.bundle.css?v=3ef77ea37fc4e77c"></head>
 <body><section id="browserLoading" role="status"><div><h1>全面战争三国立绘生成器</h1><p id="browserLoadStatus">准备工作台…</p><progress id="browserLoadProgress" max="1"></progress><p id="browserLoadDetail">正在连接资源，请保持页面打开。</p><p>首次只下载必需运行组件。图片、视频示例可进入后自行选择，已下载分块会保留供重试。</p><button id="browserRetry" hidden>重试加载（保留已下载部分）</button></div></section>
 <header><div class="brand"><span class="game-mark"><img src="assets/three-kingdoms-logo.png" alt="Total War: THREE KINGDOMS 横向标识" width="640" height="360"></span><div><h1>全面战争三国<span>立绘生成器</span></h1><p>从游戏选人，一张图制作全部，按原路径导出。</p></div></div><div class="header-actions"><span id="status" role="status">读取工程中…</span><button id="save">保存工程</button><button id="download">导出工程记录</button><label class="button">导入工程记录<input id="load" type="file" accept="application/json,.json" hidden></label></div></header>
 <main>
@@ -38,4 +38,4 @@
 </main>
 <dialog id="manualDialog"><form id="manualForm"><div class="dialog-title"><h2>手动添加角色</h2><button id="closeManual" type="button" aria-label="关闭手动添加">×</button></div><p>填写原游戏或模组中的目录与图片名，自动查找该角色全部用途；相同角色不会重复添加。</p><label>角色名称<input id="manualName" required maxlength="100" placeholder="例如：廖化"></label><label>立绘目录<input id="manualPrefix" required placeholder="ui/characters/3k_main_hero_special_liao_hua_wood"></label><label>图片文件名<input id="manualCard" required placeholder="SAD_liao_hua_wood.png"></label><p class="note">目录可省略 ui/characters/，文件名可省略 .png。按左侧已选资源包核对路径，分开存放的大立绘会自动关联。</p><p id="manualStatus" role="status"></p><button type="submit" id="manualSubmit" class="primary">核对路径并添加</button></form></dialog>
 
-<script src="app.bundle.js?v=cdbdd3c04f41f439"></script></body></html>
+<script src="app.bundle.js?v=3fd24f8e74c795cf"></script></body></html>

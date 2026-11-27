@@ -496,7 +496,7 @@ renderRoles=function(){
   const box=$('roles'),checks=$('checks'),query=$('search').value.trim().toLowerCase();box.replaceChildren();checks.replaceChildren();
   const add=(r,t)=>{
     const name=t?.name||r.name;if(query&&![name,t?.route.card,r?.originalFilename].some(v=>v?.toLowerCase().includes(query)))return;
-    const button=textNode('button','','role'+((r&&current===r.id)||(!r&&selectedTarget===t?.id)?' active':''));button.dataset.target=t?.id||'';
+    const button=textNode('button','','role'+((r&&current===r.id)||(!r&&selectedTarget===t?.id)?' active':''));button.dataset.target=t?.id||'';button.title=name;
     const icon=textNode('span',name.slice(0,1),'role-icon placeholder');
     if(r)icon.dataset.role=r.id;
     const info=document.createElement('span');info.append(textNode('b',name),textNode('small',preparation(r)));
@@ -529,10 +529,10 @@ function refreshRosterThumbnails(force=false){
 }
 function updateSelection(){const n=$('checks').querySelectorAll('input:checked').length;$('selectedCount').textContent='已选 '+n+' 位';exportButtons()}
 async function removeCandidate(r,t){
-  try{lockImport(true);await saveChain.catch(()=>{});const result=await api('./api/remove-candidate',{roleId:r?.id,targetId:t?.id});project=(await(await fetch('./api/project')).json()).project;
+  try{lockImport(true);await saveChain.catch(()=>{});if(!await persist())throw Error('当前修改尚未保存');const result=await api('./api/remove-candidate',{roleId:r?.id,targetId:t?.id});project=(await(await fetch('./api/project')).json()).project;
     if(current===r?.id||selectedTarget===t?.id){selectedTarget=project.targets?.[0]?.id||null;current=project.roles.find(x=>x.targetId===selectedTarget)?.id||(!selectedTarget?project.roles[0]?.id:null);currentMood='norm'}
-    if(r&&exportSelection)exportSelection.delete(r.id);history=[];future=[];renderAll();msg('已删除 '+result.name+'；素材及删除前工程已保留备份');
-  }catch(e){msg('删除失败：'+e.message)}finally{lockImport(false)}
+    if(r&&exportSelection)exportSelection.delete(r.id);history=[];future=[];renderAll();msg('已移至已删除：'+result.name+'；可在素材库中恢复');window.dispatchEvent(new Event('portrait-candidates-changed'));return true;
+  }catch(e){msg('删除失败：'+e.message);return false}finally{lockImport(false)}
 }
 function renderWorkflow(){
   const base=baseRole(),active=role(),target=selectedGameTarget(),moods=targetMoods(target),panel=$('expressionPanel');
@@ -1623,6 +1623,59 @@ function connectCommunityDialog(dialog,trigger,closeButton){
 })();
 
 ;
+/* Keep the character list tall; secondary controls live in reusable dialogs. */
+(()=>{
+  const side=document.querySelector('.roster'),list=$('roles');
+  const toolbar=textNode('div','','roster-tools');
+  const materialButton=textNode('button','素材库'),settingsButton=textNode('button','显示 / 说明');
+  materialButton.id='openMaterialLibrary';materialButton.type=settingsButton.type='button';settingsButton.id='openRosterSettings';
+  toolbar.append(materialButton,settingsButton);list.before(toolbar);
+  side.querySelector(':scope>.note')?.remove();
+  const status=$('status'),footer=textNode('div','','roster-status'),detail=textNode('button','详情');detail.type='button';detail.title='查看完整操作提示';footer.append(status,detail);side.append(footer);
+  const settings=document.createElement('dialog');settings.id='rosterSettings';settings.className='roster-dialog';settings.setAttribute('aria-labelledby','rosterSettingsTitle');
+  settings.innerHTML='<div class="dialog-title"><h2 id="rosterSettingsTitle">列表显示与操作提示</h2><button type="button" data-close aria-label="关闭列表设置">×</button></div><div id="rosterDisplaySettings"></div><p>先选角色，再导入图片、GIF 或视频。点击角色行切换，左侧勾选用于批量导出；× 将角色移到素材库的「已删除」，可以恢复。</p><p>素材在本机处理。完整流程可从右侧「导览」重新查看。</p><h3>当前提示</h3><p id="rosterFullStatus" role="status"></p><div id="rosterReport"></div>';
+  settings.querySelector('#rosterDisplaySettings').append(document.querySelector('.roster-display'));
+  settings.querySelector('#rosterReport').append($('importReport'));document.body.append(settings);
+  const library=document.createElement('dialog');library.id='materialLibrary';library.className='roster-dialog';library.setAttribute('aria-labelledby','materialLibraryTitle');
+  library.innerHTML='<div class="dialog-title"><h2 id="materialLibraryTitle">素材库</h2><button type="button" data-close aria-label="关闭素材库">×</button></div><div class="material-tabs" role="tablist" aria-label="素材分类"><button id="materialSamplesTab" role="tab" aria-controls="materialSamples" aria-selected="true">示例素材</button><button id="materialDeletedTab" role="tab" aria-controls="materialDeleted" aria-selected="false">已删除</button></div><section id="materialSamples" role="tabpanel" aria-labelledby="materialSamplesTab"><p id="materialSamplesIntro">在线版提供可选示例；自己的素材可通过左侧「导入素材」加入。</p><div id="sampleButtons"></div><p class="note">自制参考素材，请勿传播商用。</p></section><section id="materialDeleted" role="tabpanel" aria-labelledby="materialDeletedTab" hidden><p>恢复角色的原素材、标定和路径，不覆盖列表中已有的作品。移除角色不会清除其素材文件。</p><div id="deletedCandidates"></div></section><p id="materialLibraryStatus" role="status"></p>';
+  document.body.append(library);let samples=[],busy=false,tab='samples';
+  function closeable(dialog){dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{const b=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))dialog.close()})}
+  closeable(settings);closeable(library);
+  function openSettings(){settings.querySelector('#rosterFullStatus').textContent=status.textContent;settings.showModal()}
+  settingsButton.onclick=detail.onclick=openSettings;
+  new MutationObserver(()=>{status.title=status.textContent;$('rosterFullStatus').textContent=status.textContent}).observe(status,{childList:true,characterData:true,subtree:true});
+  function selectTab(value){tab=value;for(const key of ['samples','deleted']){const active=key===value;$(key==='samples'?'materialSamples':'materialDeleted').hidden=!active;$(key==='samples'?'materialSamplesTab':'materialDeletedTab').setAttribute('aria-selected',String(active))}if(value==='deleted')refreshDeleted();else renderSamples()}
+  $('materialSamplesTab').onclick=()=>selectTab('samples');$('materialDeletedTab').onclick=()=>selectTab('deleted');
+  materialButton.onclick=()=>{library.showModal();selectTab(tab)};
+  function renderSamples(){
+    const box=$('sampleButtons');box.replaceChildren();
+    for(const item of samples){
+      const r=project?.roles.find(r=>r.id===item.id||r.targetId===item.targetId),t=project?.targets?.find(t=>t.id===(r?.targetId||item.targetId));
+      const card=textNode('article','','material-card'),info=textNode('div','','material-info');
+      info.append(textNode('b',item.name+' · '+(item.kind==='video'?'视频示例':'图片示例')),textNode('small',r?'角色已有素材 · 保留当前编辑':(item.bytes/1048576).toFixed(1)+' MB'+(item.kind==='video'?' 预览；完整视频在视频菜单另选下载':'')));
+      const actions=textNode('div','','material-actions'),load=textNode('button',r?'打开角色':'加载示例',r?'':'primary');load.type='button';load.dataset.sample=item.id;load.disabled=busy;
+      load.onclick=async()=>{if(r){current=r.id;selectedTarget=r.targetId||null;currentMood='norm';renderAll();library.close();return}await perform(async()=>{await window.PortraitRoster.loadSample(item);$('materialLibraryStatus').textContent='已加载 '+item.name+'，关闭弹窗即可编辑。'})};
+      actions.append(load);
+      if(r||t){const remove=textNode('button','删除','material-remove');remove.type='button';remove.disabled=busy;remove.setAttribute('aria-label','删除示例角色 '+item.name);remove.onclick=()=>perform(async()=>{if(await removeCandidate(r,t))$('materialLibraryStatus').textContent='已移到「已删除」，可恢复原素材和标定。';else throw Error($('status').textContent)});actions.append(remove)}
+      card.append(info,actions);box.append(card);
+    }
+  }
+  async function perform(fn){if(busy)return;busy=true;renderSamples();library.querySelectorAll('#deletedCandidates button').forEach(b=>b.disabled=true);$('materialLibraryStatus').textContent='正在处理…';try{await fn()}catch(e){$('materialLibraryStatus').textContent=e.message}finally{busy=false;renderSamples();if(tab==='deleted')refreshDeleted()}}
+  async function refreshDeleted(){
+    const box=$('deletedCandidates');box.textContent='正在读取…';
+    try{const response=await fetch('./api/deleted-candidates');const data=await response.json();if(!response.ok)throw Error(data.error||'读取失败');box.replaceChildren();
+      if(!data.items.length){box.append(textNode('p','暂无已删除角色','note'));return}
+      for(const entry of data.items){const row=textNode('article','','material-card'),info=textNode('div','','material-info');info.append(textNode('b',entry.name),textNode('small',entry.hasArtwork?'包含素材、标定与路径':'角色路径 · 尚未导入素材'));
+        const restore=textNode('button','恢复','primary');restore.type='button';restore.disabled=busy;restore.dataset.restore=entry.id;restore.onclick=()=>perform(async()=>{
+          if(!await persist())throw Error('当前工程未保存，暂未恢复');const result=await api('./api/restore-candidate',{id:entry.id});project=result.project;current=result.roleId;selectedTarget=result.targetId;currentMood='norm';history=[];future=[];renderAll();msg('已恢复 '+result.name);$('materialLibraryStatus').textContent='已恢复 '+result.name+'，原标定与路径已保留。';
+        });row.append(info,restore);box.append(row)}
+    }catch(e){box.textContent='无法读取已删除角色：'+e.message}
+  }
+  window.PortraitRoster={setSamples(items,load){samples=items;this.loadSample=load;$('materialSamplesIntro').textContent='按需加载，不会自动下载；已有角色可直接打开或删除，删除后可在另一栏恢复。';renderSamples()},openDeleted(){library.showModal();selectTab('deleted')}};
+  window.addEventListener('portrait-candidates-changed',()=>{if(library.open){renderSamples();if(tab==='deleted')refreshDeleted()}});
+})();
+
+;
 /* Shared sample notice; it belongs to the workspace, never to exported art. */
 (()=>{
   const notice=document.createElement('p');notice.id='sampleMaterialNotice';notice.className='sample-material-notice';notice.hidden=true;
@@ -1642,18 +1695,14 @@ function connectCommunityDialog(dialog,trigger,closeButton){
     try{const response=await fetch(url);if(!response.ok)throw Error('文件读取失败');const blob=await response.blob(),download=document.createElement('a');download.href=URL.createObjectURL(blob);download.download=link.download;document.body.append(download);download.click();download.remove();setTimeout(()=>URL.revokeObjectURL(download.href),60000)}
     catch(error){msg('下载失败：'+error.message)}finally{delete link.dataset.downloading;link.textContent=label}
   });
-  $('readGameMarks').textContent='导入游戏标记 TSV';$('readGameMarks').onclick=()=>$('targetList').click();
+  $('readGameMarks').hidden=true;$('readGameMarks').onclick=()=>$('targetList').click();
   const pane=$('sidePanel-resources');for(const child of [...pane.children])child.hidden=true;
   const help=document.createElement('section');help.className='online-help';help.innerHTML=`<h3>游戏标记与路径清单</h3><p>网页不能自动读取你的游戏目录。先在游戏的大集结列表中标记角色，再把生成的 TSV 文件导入网页。</p><a href="downloads/Portrait_Studio_Locator.pack" download>下载立绘路径标记模组</a><p>在游戏中点击角色行可标记，再次点击可取消；清空按钮移除全部标记，TSV 只保留当前列表。</p><p>清单中的头像路径会查内置索引，关联大立绘和其他用途；遇到未收录的模组，请手动填写头像与完整立绘两类路径，再逐项修正。</p><button id="onlineImportTSV" class="primary wide">导入 TSV 文件</button><h3>动画输出</h3><p>视频按 24 帧/秒导出所选片段，最多 120 帧。动画 Pack 需要游戏安装 Vulcan’s Gift 框架。</p><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3809667573" target="_blank" rel="noopener noreferrer">查看动画框架</a>`;pane.prepend(help);
   $('onlineImportTSV').onclick=()=>$('targetList').click();
   const projectPane=$('sidePanel-project');
   const note=projectPane.querySelector('.note');if(note)note.textContent='进度与导入素材保存在当前浏览器、当前网站中。请使用同一浏览器继续制作；清除网站数据会移除本地素材。“另存为工程”下载 JSON 设置记录，不含图片和视频。';
-  const badge=document.createElement('p');badge.className='browser-local-note';badge.textContent='浏览器本地处理 · 素材不上传';document.querySelector('.roster').append(badge);
   const guideNote=document.createElement('p');guideNote.className='guide-material-notice';guideNote.textContent='在线版：导入 TSV 或手动填写两类路径，再为角色导入自己的素材。左侧图片与视频示例为可选下载；完整视频需要到「视频」菜单主动下载。进度保存在本浏览器，换电脑前请保留原素材和工程记录。';$('workflowGuide').querySelector('.guide-intro').after(guideNote);
   window.portraitStudioReady.then(()=>requestAnimationFrame(()=>$('fitCrop').click())).catch(()=>{});
-  const sampleBox=document.createElement('section');sampleBox.className='online-samples';sampleBox.innerHTML='<b>可选示例素材</b><p>可以直接导入自己的图片；示例不会自动下载。</p><div id="sampleButtons"></div><small>自制参考素材，请勿传播商用</small>';
-  $('files').closest('label')?.after(sampleBox);
-  if(!sampleBox.isConnected)$('roles').before(sampleBox);
   const transfer=document.createElement('div');transfer.id='optionalDownloadStatus';transfer.hidden=true;transfer.setAttribute('role','status');transfer.innerHTML='<span></span><progress max="1"></progress>';document.body.append(transfer);
   window.addEventListener('portrait-download-progress',event=>{const m=event.detail;transfer.hidden=false;transfer.querySelector('span').textContent=m.text+' · '+(m.loaded/1048576).toFixed(1)+' / '+(m.total/1048576).toFixed(1)+' MB';transfer.querySelector('progress').max=m.total;transfer.querySelector('progress').value=m.loaded});
   window.addEventListener('portrait-download-end',()=>transfer.hidden=true);
@@ -1661,9 +1710,6 @@ function connectCommunityDialog(dialog,trigger,closeButton){
     const response=await fetch('./api/browser-samples');if(!response.ok)throw Error('示例清单读取失败');const {items}=await response.json();
     window.PortraitSamples={video:r=>items.find(s=>s.video&&(r?.animation?.videoSourceId||r?.sourceId||r?.id)===s.sourceId)};
     window.dispatchEvent(new Event('portrait-samples-ready'));
-    for(const item of items){const button=document.createElement('button');button.type='button';button.dataset.sample=item.id;button.textContent=item.name+' · '+(item.kind==='video'?'视频示例预览':'图片示例')+'（'+(item.bytes/1048576).toFixed(1)+' MB）';
-      button.onclick=async()=>{button.disabled=true;try{await saveChain.catch(()=>{});if(!await persist())throw Error('当前工程未保存');const result=await api('./api/load-sample',{id:item.id});project=result.project;current=result.id;selectedTarget=item.targetId;currentMood='norm';history=[];future=[];renderAll();msg(item.kind==='video'?'视频预览已加载；到视频菜单选择是否下载完整示例':'图片示例已加载，可直接标定或替换为自己的图片')}catch(e){msg(e.message)}finally{button.disabled=false}};
-      $('sampleButtons').append(button);
-    }
+    window.PortraitRoster.setSamples(items,async item=>{await saveChain.catch(()=>{});if(!await persist())throw Error('当前工程未保存');const result=await api('./api/load-sample',{id:item.id});project=result.project;current=result.id;selectedTarget=item.targetId;currentMood='norm';history=[];future=[];renderAll();msg(item.kind==='video'?'视频预览已加载；到视频菜单选择是否下载完整示例':'图片示例已加载，可直接标定或替换为自己的图片')});
   }).catch(error=>msg(error.message));
 })();
